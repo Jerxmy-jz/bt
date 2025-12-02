@@ -378,11 +378,11 @@ class Moderation(commands.Cog):
     @clear.error
     async def clear_error(self, ctx, error):
         if isinstance(error, commands.MissingRequiredArgument):
-            await ctx.send('Uso: `!clear <cantidad>` — ej: `!clear 5`')
+            await ctx.send('Uso: `n!clear <cantidad>` — ej: `n!clear 5`')
         elif isinstance(error, commands.BadArgument):
             await ctx.send('La cantidad debe ser un número.')
         else:
-            await ctx.send(f'Error al intentar limpiar mensajes: {error}')
+            await ctx.send(f'Error al intentar limpiar mensajes: {error}') 
 
     # ---------------------- Warn commands ----------------------
     @commands.command(name='warn')
@@ -557,22 +557,22 @@ class Moderation(commands.Cog):
     async def warn_error(self, ctx, error):
         from discord.ext.commands import MissingRequiredArgument, BadArgument, CommandInvokeError
         if isinstance(error, MissingRequiredArgument):
-            await ctx.send('Uso: `!warn @usuario [duración] [motivo]` — ej: `!warn @user 1d comportamiento inapropiado`. Duración opcional (s/d/m).')
+            await ctx.send('Uso: `n!warn @usuario [duración] [motivo]` — ej: `n!warn @user 1d comportamiento inapropiado`. Duración opcional (s/d/m).')
         elif isinstance(error, BadArgument):
-            await ctx.send('No pude encontrar ese usuario. Uso: `!warn @usuario [motivo]`')
+            await ctx.send('No pude encontrar ese usuario. Uso: `n!warn @usuario [motivo]`')
         else:
             # fallback for other errors
-            await ctx.send(f'Error al usar `!warn`: {error}')
+            await ctx.send(f'Error al usar `n!warn`: {error}')
 
     @warns.error
     async def warns_error(self, ctx, error):
         from discord.ext.commands import MissingRequiredArgument, BadArgument
         if isinstance(error, MissingRequiredArgument):
-            await ctx.send('Uso: `!warns @usuario` — especifica el usuario para ver su historial de advertencias.')
+            await ctx.send('Uso: `n!warns @usuario` — especifica el usuario para ver su historial de advertencias.')
         elif isinstance(error, BadArgument):
-            await ctx.send('No pude encontrar ese usuario. Uso: `!warns @usuario`')
+            await ctx.send('No pude encontrar ese usuario. Uso: `n!warns @usuario`')
         else:
-            await ctx.send(f'Error al usar `!warns`: {error}')
+            await ctx.send(f'Error al usar `n!warns`: {error}')
 
     # NOTE: delwarn.error handler is declared after the delwarn command definition below
 
@@ -581,8 +581,8 @@ class Moderation(commands.Cog):
     async def delwarn(self, ctx, member: discord.Member, warn_id: str):
         """Delete a specific warning by ID for a member, or 'all' to remove all warnings for that member.
 
-        Usage: !delwarn @member 3   -> removes warning ID 3
-               !delwarn @member all -> removes all warnings for the member
+        Usage: n!delwarn @member 3   -> removes warning ID 3
+               n!delwarn @member all -> removes all warnings for the member
         """
         try:
             if warn_id.lower() == 'all':
@@ -649,11 +649,11 @@ class Moderation(commands.Cog):
     async def delwarn_error(self, ctx, error):
         from discord.ext.commands import MissingRequiredArgument, BadArgument
         if isinstance(error, MissingRequiredArgument):
-            await ctx.send('Uso: `!delwarn @usuario <id|all>` — indica el ID de advertencia o `all` para todas.')
+            await ctx.send('Uso: `n!delwarn @usuario <id|all>` — indica el ID de advertencia o `all` para todas.')
         elif isinstance(error, BadArgument):
-            await ctx.send('Argumentos inválidos. Uso: `!delwarn @usuario <id|all>`')
+            await ctx.send('Argumentos inválidos. Uso: `n!delwarn @usuario <id|all>`')
         else:
-            await ctx.send(f'Error al usar `!delwarn`: {error}')
+            await ctx.send(f'Error al usar `n!delwarn`: {error}')
 
     @commands.command(name="avatar")
     async def avatar(self, ctx, member: discord.Member = None):

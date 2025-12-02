@@ -182,12 +182,12 @@ class Misc(commands.Cog):
             pass
 
         # Public embed: only show Music and Moderation
-        embed.add_field(name="🎵 Música", value="`!play <url o búsqueda>` — Reproduce/encola (soporta playlists)", inline=False)
-        embed.add_field(name="🛡️ Moderación", value="`!ban` `!kick` `!mute` `!unmute` `!warn` `!warns`", inline=False)
+        embed.add_field(name="🎵 Música", value="`n!play <url o búsqueda>` — Reproduce/encola (soporta playlists)", inline=False)
+        embed.add_field(name="🛡️ Moderación", value="`n!ban` `n!kick` `n!mute` `n!unmute` `n!warn` `n!warns`", inline=False)
 
         # Public note that full help is sent privately
         embed.add_field(name="Guía completa", value="Te he enviado la lista completa de comandos por mensaje privado (DM).", inline=False)
-        embed.add_field(name="🔎 Consejos", value="Usa enlaces válidos o términos de búsqueda para `!play`. Si la canción falla se mostrará un error en rojo.", inline=False)
+        embed.add_field(name="🔎 Consejos", value="Usa enlaces válidos o términos de búsqueda para `n!play`. Si la canción falla se mostrará un error en rojo.", inline=False)
         embed.set_footer(text="Bot creado — Asegúrate de conceder permisos: Manage Roles, Ban Members, Connect, Speak, Send Messages")
 
         # Send the minimal public embed first
@@ -281,7 +281,7 @@ class Misc(commands.Cog):
     async def setchat(self, ctx, member: str, *, message: str):
         """Set a trigger message for a member. Every time they are mentioned or their name is said, the bot will show the set message in channel."""
         if not message or not message.strip():
-            await ctx.send('Uso: `!setchat @usuario|<id> <mensaje>` — escribe el mensaje a mostrar cuando alguien mencione al usuario.')
+            await ctx.send('Uso: `n!setchat @usuario|<id> <mensaje>` — escribe el mensaje a mostrar cuando alguien mencione al usuario.')
             return
 
         # Accept a mention/member string or a numeric ID
@@ -429,7 +429,7 @@ class Misc(commands.Cog):
                 await ctx.send(f'Error al descargar la URL: {e}')
                 return
 
-        await ctx.send('Usa `!sethelpimg <url>` o ejecuta el comando con una imagen adjunta.')
+        await ctx.send('Usa `n!sethelpimg <url>` o ejecuta el comando con una imagen adjunta.')
 
     async def _render_help_image(self, page_content: tuple, page_num: int, total_pages: int) -> BytesIO:
         """Render the provided help text onto an image using the configured help background if available.
@@ -716,12 +716,17 @@ class Misc(commands.Cog):
                     await message.reply(f"**{user.display_name}** está AFK: {afk_info['reason']} ({afk_time})", mention_author=False)
                     await message.reply(f"**{user.display_name}** está AFK: {afk_info['reason']} ({afk_time})", mention_author=False, delete_after=5)
 
-        # avoid triggering on commands (simple heuristic: starts with '!' or bot mention)
+        # avoid triggering on commands
         content = (message.content or '').strip()
         if not content:
             return
-        if content.startswith('!'):
-            return
+        
+        # Check if the message starts with any of the bot's prefixes
+        prefixes = await self.bot.get_prefix(message)
+        if isinstance(prefixes, str): # It might return a single string
+            prefixes = [prefixes]
+        if any(content.startswith(p) for p in prefixes):
+            return # It's a command, so don't process for chat triggers
 
         # If the message starts with a bot mention and the next word is an action command
         # like 'hug', 'kiss' or 'punch', treat it as a command and do not trigger setchat.
@@ -812,7 +817,7 @@ class Misc(commands.Cog):
     @commands.command(name="setembed")
     @commands.has_permissions(manage_guild=True)
     async def set_embed(self, ctx, url: str = None):
-        """Set a decorative embed image for this server. Usage: upload an image and reply with `!setembed` or `!setembed <url>`"""
+        """Set a decorative embed image for this server. Usage: upload an image and reply with `n!setembed` or `n!setembed <url>`"""
         settings = load_embed_settings()
         guild_id = str(ctx.guild.id)
 

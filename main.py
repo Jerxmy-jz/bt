@@ -2,12 +2,12 @@ import os
 import asyncio
 import logging
 from dotenv import load_dotenv
-import discord
+import discord 
 from discord.ext import commands
 
 load_dotenv()
-TOKEN = os.getenv('DISCORD_TOKEN')
-PREFIX = os.getenv('PREFIX', '!')
+TOKEN = os.getenv('DISCORD_TOKEN') 
+PREFIX = os.getenv('PREFIX', 'n!')
 try:
     # Normalize whitespace that might accidentally be included in .env
     PREFIX = PREFIX.strip()
