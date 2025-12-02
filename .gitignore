@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+venv/
+env/
+/.vscode
+
+# Ignorar archivos de datos generados por el bot
+data/*.db
+data/*.json
+data/*.csv

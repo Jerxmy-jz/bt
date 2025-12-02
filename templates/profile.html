@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perfil de Usuario</title>
+    <style>
+        body { font-family: sans-serif; background-color: #2c2f33; color: #ffffff; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background-color: #23272a; border-radius: 15px; width: 800px; padding: 30px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        h1 { color: #7289da; }
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .stat h3 { margin: 0; color: #99aab5; }
+        .stat p { margin: 5px 0 0; font-size: 2em; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h1>Perfil de: <span id="username">Cargando...</span></h1>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button id="edit-toggle" style="display:none;">Editar perfil</button>
+                <a id="open-web-editor" style="display:none;" target="_blank">Abrir editor</a>
+            </div>
+            <div id="login-area"></div>
+        </div>
+        <p><strong>Biografía:</strong> <span id="bio"></span></p>
+        <div class="stats">
+            <div class="stat">
+                <h3>🌟 Reputación</h3>
+                <p id="reputation">0</p>
+            </div>
+            <div class="stat">
+                <h3>💰 Créditos</h3>
+                <p id="credits">0</p>
+            </div>
+            <div class="stat">
+                <h3>📈 Nivel</h3>
+                <p id="level">0</p>
+            </div>
+            <div class="stat">
+                <h3>✨ XP</h3>
+                <p id="xp">0</p>
+            </div>
+        </div>
+        <hr style="margin:20px 0;border-top:1px solid #3a3d40;">
+
+        <div id="edit-panel" style="display:none;">
+            <h2>Editar perfil</h2>
+            <div style="display:flex; gap:10px; margin-bottom:8px;">
+                <label style="flex:1">User ID: <input id="userid-input" type="text" style="width:100%"></label>
+                <label style="flex:1">Guild ID: <input id="guildid-input" type="text" value="769607978529193994" style="width:100%"></label>
+            </div>
+            <label>Biografía:<br><textarea id="bio-input" rows="3" style="width:100%"></textarea></label>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <label style="flex:1">Color (hex): <input id="color-input" type="text" placeholder="#7289da" style="width:100%"></label>
+                <label style="flex:1">Background URL: <input id="bg-url-input" type="text" placeholder="https://..." style="width:100%"></label>
+            </div>
+            <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+                <input id="bg-file" type="file" accept="image/*" disabled>
+                <button id="upload-btn" disabled>Upload background</button>
+                <button id="save-btn" disabled style="margin-left:auto;">Save profile</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Esta función revisa si estamos autenticados y fills the login area
+        async function checkAuth() {
+            const meResp = await fetch('/api/me');
+            if (meResp.status === 200) {
+                const me = await meResp.json();
+                document.getElementById('login-area').innerHTML = `
+                    <div style="text-align:right">
+                        <img src="https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=64" style="height:40px;border-radius:50%;vertical-align:middle;margin-right:8px;"> 
+                        ${me.username}#${me.discriminator} <button id="btn-logout">Logout</button>
+                    </div>`;
+                document.getElementById('btn-logout').addEventListener('click', ()=>{ window.location.href = '/logout'; });
+                // set the current user id into the form
+                document.getElementById('userid-input').value = me.id;
+                return me;
+            } else {
+                // Build login link that preserves the desired profile to edit (so /callback can return here)
+                const params = new URLSearchParams(window.location.search);
+                const hintUid = params.get('user_id') || params.get('uid') || document.getElementById('userid-input').value || '';
+                const hintGid = params.get('guild_id') || params.get('gid') || document.getElementById('guildid-input').value || '';
+                const href = `/login${hintUid && hintGid ? `?user_id=${hintUid}&guild_id=${hintGid}` : ''}`;
+                document.getElementById('login-area').innerHTML = `<a href="${href}"><button>Login with Discord</button></a>`;
+                return null;
+            }
+        }
+
+        // Carga un perfil por user/guild
+        async function fetchProfileData(userIdArg, guildIdArg) {
+            const userId = userIdArg || document.getElementById('userid-input').value;
+            const guildId = guildIdArg || document.getElementById('guildid-input').value;
+            if (!userId || !guildId) return;
+            try {
+                const response = await fetch(`/api/profile/${userId}/${guildId}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('username').innerText = data.error;
+                } else {
+                    document.getElementById('username').innerText = data.username || `Usuario ID: ${data.user_id}`;
+                    populateForm(data);
+                }
+            } catch (error) {
+                console.error(error);
+                document.getElementById('username').innerText = 'Error al conectar con el bot.';
+            }
+        }
+
+        // helper: update profile UI fields
+        function populateForm(data){
+            document.getElementById('bio').innerText = data.bio || '';
+            document.getElementById('reputation').innerText = data.reputation || 0;
+            document.getElementById('credits').innerText = data.credits || 0;
+            document.getElementById('level').innerText = data.level || 0;
+            document.getElementById('xp').innerText = data.xp || 0;
+            document.getElementById('bio-input').value = data.bio || '';
+            document.getElementById('color-input').value = data.profile_color || '';
+            document.getElementById('bg-url-input').value = data.profile_bg_url || '';
+            if (data.profile_bg_url) {
+                document.body.style.backgroundImage = `url(${data.profile_bg_url})`;
+                document.body.style.backgroundSize = 'cover';
+            }
+        }
+
+        async function saveProfile(){
+            const uid = document.getElementById('userid-input').value;
+            const gid = document.getElementById('guildid-input').value;
+            const body = {
+                bio: document.getElementById('bio-input').value,
+                profile_color: document.getElementById('color-input').value,
+                profile_bg_url: document.getElementById('bg-url-input').value
+            };
+            const resp = await fetch(`/api/profile/${uid}/${gid}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await resp.json();
+            if (resp.ok) {
+                populateForm(data);
+                alert('Perfil actualizado.');
+            } else {
+                alert('Error: ' + (data.error || JSON.stringify(data)));
+            }
+        }
+
+        async function uploadBgFile(){
+            const fileEl = document.getElementById('bg-file');
+            if (!fileEl.files.length) return alert('Selecciona un archivo');
+            const fd = new FormData();
+            fd.append('file', fileEl.files[0]);
+            const resp = await fetch('/api/upload-bg', { method: 'POST', body: fd });
+            const data = await resp.json();
+            if (resp.ok) {
+                document.getElementById('bg-url-input').value = data.url;
+                alert('Imagen subida. Guarda el perfil para aplicar.');
+            } else {
+                alert('Upload failed: ' + (data.error || JSON.stringify(data)));
+            }
+        }
+
+        // initialize
+        function getQueryParams(){
+            const params = new URLSearchParams(window.location.search);
+            return {
+                user_id: params.get('user_id') || params.get('user') || params.get('uid'),
+                guild_id: params.get('guild_id') || params.get('guild') || params.get('gid')
+            }
+        }
+
+        async function init(){
+            const q = getQueryParams();
+            if (q.user_id) document.getElementById('userid-input').value = q.user_id;
+            if (q.guild_id) document.getElementById('guildid-input').value = q.guild_id;
+
+            const me = await checkAuth();
+            const uid = document.getElementById('userid-input').value;
+            const gid = document.getElementById('guildid-input').value;
+
+            // If we have a user & guild, fetch the profile to show it
+            if (uid && gid) await fetchProfileData(uid, gid);
+
+            // Enable editing only if logged-in user matches the requested profile user
+            const saveBtn = document.getElementById('save-btn');
+            const uploadBtn = document.getElementById('upload-btn');
+            const editToggle = document.getElementById('edit-toggle');
+            const openLink = document.getElementById('open-web-editor');
+
+            // populate the 'open editor' link for convenience
+            openLink.href = `/?user_id=${uid}&guild_id=${gid}`;
+            openLink.innerText = 'Abrir editor en nueva pestaña';
+
+            if (me && me.id === uid) {
+                // allow editing but start in collapsed mode — user must click 'Editar perfil'
+                editToggle.style.display = 'inline-block';
+                saveBtn.disabled = true; // disabled until they click edit
+                uploadBtn.disabled = true;
+                document.getElementById('bg-file').disabled = true;
+                openLink.style.display = 'inline-block';
+                // wire toggle
+                editToggle.addEventListener('click', ()=>{
+                    const panel = document.getElementById('edit-panel');
+                    if (panel.style.display === 'none' || panel.style.display === '') {
+                        panel.style.display = 'block';
+                        saveBtn.disabled = false;
+                        uploadBtn.disabled = false;
+                        document.getElementById('bg-file').disabled = false;
+                        editToggle.innerText = 'Cerrar edición';
+                    } else {
+                        panel.style.display = 'none';
+                        saveBtn.disabled = true;
+                        uploadBtn.disabled = true;
+                        document.getElementById('bg-file').disabled = true;
+                        editToggle.innerText = 'Editar perfil';
+                    }
+                });
+            } else {
+                // not allowed to edit — disable buttons and show a small hint
+                saveBtn.disabled = true;
+                uploadBtn.disabled = true;
+                const hint = document.createElement('div');
+                hint.style.color = '#c7c7c7';
+                hint.style.marginTop = '8px';
+                hint.innerText = me ? 'Has iniciado sesión como otro usuario — sólo el propietario puede editar este perfil.' : 'Inicia sesión con Discord para editar este perfil.';
+                document.getElementById('edit-panel').appendChild(hint);
+            }
+        }
+
+        init();
+
+        // wire save/upload buttons
+        document.addEventListener('DOMContentLoaded', ()=>{
+            document.getElementById('save-btn').addEventListener('click', saveProfile);
+            document.getElementById('upload-btn').addEventListener('click', uploadBgFile);
+        });
+    </script>
+</body>
+</html>
